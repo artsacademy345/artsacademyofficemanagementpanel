@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>ART'S Academy — Full Portal</title>
+<style>
+  :root{--brand:#0d6efd;--accent:#1f7a8c;--danger:#dc3545}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,Segoe UI,Arial;background:#f4f7fb;display:flex;height:100vh;overflow:hidden}
+  header{position:fixed;top:0;left:0;right:0;height:60px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;z-index:20}
+  .sidebar{position:fixed;top:60px;left:0;bottom:0;width:220px;background:#0d4f5c;color:#fff;padding:8px 6px;overflow:auto}
+  .sidebar button{display:block;width:100%;padding:10px;border:none;background:none;color:inherit;text-align:left;border-radius:6px;margin:6px 0;cursor:pointer}
+  .sidebar button:hover{background:var(--accent)}
+  .main{margin-left:220px;margin-top:60px;padding:18px;height:calc(100vh - 60px);overflow:auto}
+  .card{background:#fff;border-radius:10px;padding:14px;margin-bottom:14px;box-shadow:0 6px 18px rgba(16,24,40,0.06)}
+  .row{display:flex;gap:12px;flex-wrap:wrap}
+  .col{flex:1;min-width:220px}
+  input,select,textarea,button{font-size:14px;padding:8px;border-radius:6px;border:1px solid #ddd;width:100%}
+  button.action{background:var(--brand);color:#fff;border:none;padding:8px 10px;border-radius:6px;cursor:pointer}
+  button.warn{background:#ffc107;border:none;padding:8px 10px;border-radius:6px;cursor:pointer}
+  button.delete{background:var(--danger);color:#fff;border:none;padding:6px 8px;border-radius:6px;cursor:pointer}
+  table{width:100%;border-collapse:collapse;margin-top:10px}
+  th,td{padding:8px;border-bottom:1px solid #eee;text-align:left;font-size:13px}
+  th{background:#fafafa}
+  .tile{display:inline-block;padding:12px;border-radius:8px;background:#fff;margin:6px;box-shadow:0 2px 8px rgba(0,0,0,0.04);min-width:140px;text-align:center}
+  .flex{display:flex;gap:8px;align-items:center}
+  .muted{color:#666;font-size:13px}
+  .hidden{display:none}
+  @media(max-width:780px){
+    .sidebar{width:64px}
+    .main{margin-left:64px}
+  }
+</style>
+</head>
+<body>
+<header>ART'S Academy Official Portal</header>
+
+<div class="sidebar">
+  <button onclick="showPage('dashboard')">Dashboard</button>
+  <button onclick="showPage('students')">Students</button>
+  <button onclick="showPage('teachers')">Teachers</button>
+  <button onclick="showPage('attendance')">Attendance</button>
+  <button onclick="showPage('finance')">Finance</button>
+  <button onclick="showPage('reports')">Reports</button>
+</div>
+
+<div class="main">
+  <!-- Dashboard -->
+  <div id="dashboard" class="card page">
+    <h3>Dashboard</h3>
+    <div id="tiles" style="display:flex;flex-wrap:wrap"></div>
+  </div>
+
+  <!-- Students -->
+  <div id="students" class="card page hidden">
+    <h3>Students</h3>
+    <div class="row">
+      <div class="col">
+        <label>Search</label>
+        <input id="stuSearch" placeholder="search by name or id" oninput="renderStudents()">
+      </div>
+      <div class="col">
+        <label>Class filter</label>
+        <select id="stuClassFilter" onchange="renderStudents()">
+          <option value="">All</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option>
+        </select>
+      </div>
+    </div>
+
+    <hr style="margin:10px 0">
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
+      <div>
+        <label>Student ID</label>
+        <input id="stuId" placeholder="auto or custom">
+      </div>
+      <div>
+        <label>নাম</label>
+        <input id="stuName" placeholder="Name">
+      </div>
+      <div>
+        <label>শ্রেণী</label>
+        <select id="stuClass"><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select>
+      </div>
+      <div>
+        <label>Admission Fee (৳)</label>
+        <input id="stuAdmission" type="number" value="0">
+      </div>
+      <div>
+        <label>Monthly Fee (৳)</label>
+        <input id="stuMonthly" type="number" value="0">
+      </div>
+      <div>
+        <label>Student Phone</label>
+        <input id="stuPhone">
+      </div>
+      <div>
+        <label>Guardian Phone</label>
+        <input id="stuGuardian">
+      </div>
+    </div>
+
+    <div style="margin-top:10px" class="flex">
+      <button class="action" onclick="addStudent()">Add Student</button>
+      <button class="warn" onclick="clearAll('students')">Clear Students</button>
+      <button style="margin-left:auto" class="action" onclick="triggerMonthlyAccrual()">Run Monthly Accrual Now</button>
+    </div>
+
+    <div style="margin-top:14px;max-height:300px;overflow:auto">
+      <table id="studentsTable">
+        <thead><tr><th>ID</th><th>নাম</th><th>Class</th><th>Admission</th><th>Monthly</th><th>Paid</th><th>Due</th><th>Phone</th><th>Guardian</th><th>Actions</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Teachers -->
+  <div id="teachers" class="card page hidden">
+    <h3>Teachers</h3>
+    <div class="row">
+      <div class="col"><label>Search</label><input id="tSearch" oninput="renderTeachers()" placeholder="search name or subject"></div>
+    </div>
+
+    <hr style="margin:10px 0">
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
+      <div><label>Name</label><input id="tName"></div>
+      <div><label>Subject/Class</label><input id="tSubject" placeholder="e.g. Math - 6,7"></div>
+      <div><label>Fee per Class (৳)</label><input id="tFee" type="number" value="100"></div>
+      <div><label>Phone</label><input id="tPhone"></div>
+    </div>
+
+    <div style="margin-top:10px" class="flex">
+      <button class="action" onclick="addTeacher()">Add Teacher</button>
+      <button class="warn" onclick="clearAll('teachers')">Clear Teachers</button>
+    </div>
+
+    <div style="margin-top:14px;max-height:300px;overflow:auto">
+      <table id="teachersTable"><thead><tr><th>Name</th><th>Subject</th><th>Classes</th><th>Fee</th><th>Paid</th><th>Due</th><th>Phone</th><th>Actions</th></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+
+  <!-- Attendance -->
+  <div id="attendance" class="card page hidden">
+    <h3>Attendance</h3>
+    <div class="row">
+      <div class="col card">
+        <h4>Students (submit once)</h4>
+        <label>Date</label>
+        <input type="date" id="attDate" onchange="renderAttendanceStudentForm()">
+        <div id="attStudentList" style="max-height:260px;overflow:auto;margin-top:8px"></div>
+        <div style="margin-top:8px">
+          <button class="action" id="saveStuAtt" onclick="saveStudentAttendance()">Save Student Attendance</button>
+        </div>
+      </div>
+
+      <div class="col card">
+        <h4>Teachers (editable / toggle)</h4>
+        <label>Date</label>
+        <input type="date" id="tAttDate" onchange="renderAttendanceTeacherForm()">
+        <div id="attTeacherList" style="max-height:260px;overflow:auto;margin-top:8px"></div>
+        <div style="margin-top:8px" class="flex">
+          <button class="action" onclick="saveTeacherAttendance()">Save Teacher Attendance</button>
+          <button class="warn" onclick="resetTeacherAttendanceForDate()">Reset Attendance For Date</button>
+        </div>
+        <div class="muted" style="margin-top:8px">Notes: Teacher attendance can be edited/toggled later. Each present adds 1 class to teacher and increases due accordingly.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Finance -->
+  <div id="finance" class="card page hidden">
+    <h3>Finance</h3>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
+      <div><label>Date</label><input id="finDate" type="date"></div>
+      <div><label>Type</label>
+        <select id="finType"><option value="income">Income</option><option value="expense">Expense</option></select>
+      </div>
+      <div><label>Description</label><input id="finDesc"></div>
+      <div><label>Amount (৳)</label><input id="finAmount" type="number" value="0"></div>
+    </div>
+    <div style="margin-top:8px" class="flex">
+      <button class="action" onclick="addFinance()">Add Entry</button>
+      <button class="warn" onclick="clearAll('finances')">Clear Finance</button>
+    </div>
+    <div style="margin-top:12px;max-height:300px;overflow:auto">
+      <table id="finTable"><thead><tr><th>Date</th><th>Type</th><th>Description</th><th>Amount</th><th>Actions</th></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+
+  <!-- Reports -->
+  <div id="reports" class="card page hidden">
+    <h3>Reports</h3>
+
+    <h4>Daily Report</h4>
+    <div class="flex">
+      <input type="date" id="dailyReportDate">
+      <button class="action" onclick="downloadDailyReport()">Download Daily CSV</button>
+    </div>
+
+    <hr style="margin:12px 0">
+
+    <h4>Monthly Report</h4>
+    <div class="flex">
+      <input type="month" id="monthlyReportMonth">
+      <button class="action" onclick="downloadMonthlyReport()">Generate & Download CSV</button>
+    </div>
+
+    <div style="margin-top:10px;max-height:300px;overflow:auto">
+      <table id="monthlyReportTable"><thead><tr><th>Type</th><th>Name/ID</th><th>Class/Subject</th><th>Paid</th><th>Due</th></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ========= State & Storage ========= */
+const STORAGE_KEY = 'arts_academy_portal_v2';
+let state = {
+  students: [], // {id,name,class,admission,monthly,paid,due,phone,guardian,paymentHistory:[]}
+  teachers: [], // {id,name,subject,fee,classes,paid,due,phone,paymentHistory:[]}
+  attendance_students: {}, // { '2025-10-01': { 'S_xxx': true, ... } }
+  attendance_teachers: {}, // { '2025-10-01': { 'T_xxx': true, ... } }
+  finances: [], // {id,date,type,desc,amount}
+  lastMonthlyAccrual: null // 'YYYY-MM'
+};
+
+function saveState(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); renderAll(); }
+function loadState(){
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if(raw){ try{ state = JSON.parse(raw); } catch(e){ console.error(e); localStorage.removeItem(STORAGE_KEY); } }
+}
+
+/* ========= Helpers ========= */
+function uid(prefix='id'){ return prefix + Math.random().toString(36).slice(2,9); }
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));
+  const el = document.getElementById(id);
+  if(el) el.classList.remove('hidden');
+  // small render triggers
+  if(id==='students') renderStudents();
+  if(id==='teachers') renderTeachers();
+  if(id==='attendance') { renderAttendanceStudentForm(); renderAttendanceTeacherForm(); }
+  if(id==='finance') renderFinance();
+  if(id==='reports') renderReports();
+}
+function tile(title,val){ const d=document.createElement('div'); d.className='tile'; d.innerHTML=`<div style="font-size:18px">${val}</div><div class="muted">${title}</div>`; return d; }
+
+/* ========= Dashboard ========= */
+function renderDashboard(){
+  const cont = document.getElementById('tiles'); cont.innerHTML='';
+  cont.appendChild(tile('Total Students', state.students.length));
+  cont.appendChild(tile('Total Teachers', state.teachers.length));
+  const financeSum = state.finances.reduce((a,f)=> f.type==='income' ? a+f.amount : a-f.amount, 0);
+  cont.appendChild(tile('Balance', '৳' + financeSum));
+}
+
+/* ========= Students ========= */
+function addStudent(){
+  const id = (document.getElementById('stuId').value || '').trim() || uid('S_');
+  const name = (document.getElementById('stuName').value || '').trim();
+  const cls = document.getElementById('stuClass').value;
+  const admission = Number(document.getElementById('stuAdmission').value || 0);
+  const monthly = Number(document.getElementById('stuMonthly').value || 0);
+  const phone = (document.getElementById('stuPhone').value || '').trim();
+  const guardian = (document.getElementById('stuGuardian').value || '').trim();
+  if(!name){ alert('Enter student name'); return; }
+  // default paid includes admission as paid if you want; keep as previous: paid starts with admission (user earlier had that); we'll treat admission as paid on add
+  const paidInit = 0; // change if you want to mark admission auto-paid
+  const dueInit = monthly + 0; // admission not auto in due
+  state.students.push({id,name,class:cls,admission,monthly,paid:paidInit,due:dueInit,phone,guardian,paymentHistory:[]});
+  // clear inputs
+  ['stuId','stuName','stuAdmission','stuMonthly','stuPhone','stuGuardian'].forEach(k=>document.getElementById(k).value = k==='stuAdmission'||k==='stuMonthly' ? 0 : '');
+  saveState();
+  alert('Student added');
+}
+function renderStudents(){
+  const tbody = document.querySelector('#studentsTable tbody'); tbody.innerHTML='';
+  const search = (document.getElementById('stuSearch').value || '').toLowerCase();
+  const clsFilter = document.getElementById('stuClassFilter').value;
+  state.students.filter(s=>{
+    let ok = true;
+    if(search) ok = s.name.toLowerCase().includes(search) || s.id.toLowerCase().includes(search);
+    if(clsFilter) ok = ok && s.class === clsFilter;
+    return ok;
+  }).forEach(s=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${s.id}</td><td>${s.name}</td><td>${s.class}</td><td>৳${s.admission}</td><td>৳${s.monthly}</td><td>৳${s.paid}</td><td>৳${s.due}</td><td>${s.phone||''}</td><td>${s.guardian||''}</td>
+      <td>
+        <button class="action" onclick="payStudentPrompt('${s.id}')">Pay</button>
+        <button style="margin-left:6px" onclick="showStudentHistory('${s.id}')">History</button>
+        <button class="delete" style="margin-left:6px" onclick="deleteStudent('${s.id}')">Delete</button>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+}
+function deleteStudent(id){ if(!confirm('Delete student?')) return; state.students = state.students.filter(s=>s.id!==id); saveState(); }
+function showStudentHistory(id){
+  const s = state.students.find(x=>x.id===id);
+  if(!s) return alert('Not found');
+  const hist = (s.paymentHistory||[]).map(h=> `${h.date} — ${h.type} — ${h.amount}৳`).join('\n') || 'No payments';
+  alert(`Payment history for ${s.name}:\n\n${hist}`);
+}
+function payStudentPrompt(id){
+  const s = state.students.find(x=>x.id===id);
+  if(!s) return;
+  const amountStr = prompt(`Enter amount to pay for ${s.name} (Due: ৳${s.due})`);
+  if(!amountStr) return;
+  const amt = Number(amountStr);
+  if(!amt || amt<=0) return alert('Invalid amount');
+  // choose type
+  const type = prompt('Payment type (Monthly / Admission / Other)', 'Monthly') || 'Monthly';
+  const date = new Date().toISOString().slice(0,10);
+  s.paid += amt;
+  s.due = Math.max(0, s.due - amt);
+  s.paymentHistory = s.paymentHistory || [];
+  s.paymentHistory.push({date,type,amount:amt});
+  saveState();
+  alert('Payment recorded');
+}
+
+/* ========= Teachers ========= */
+function addTeacher(){
+  const name = (document.getElementById('tName').value || '').trim();
+  const subject = (document.getElementById('tSubject').value || '').trim();
+  const fee = Number(document.getElementById('tFee').value || 100);
+  const phone = (document.getElementById('tPhone').value || '').trim();
+  if(!name) return alert('Enter teacher name');
+  state.teachers.push({id:uid('T_'),name,subject,fee,classes:0,paid:0,due:0,phone,paymentHistory:[]});
+  ['tName','tSubject','tFee','tPhone'].forEach(k=>document.getElementById(k).value = k==='tFee'?100:'' );
+  saveState();
+  alert('Teacher added');
+}
+function renderTeachers(){
+  const tbody = document.querySelector('#teachersTable tbody'); tbody.innerHTML='';
+  const search = (document.getElementById('tSearch').value || '').toLowerCase();
+  state.teachers.filter(t=> !search || t.name.toLowerCase().includes(search) || (t.subject||'').toLowerCase().includes(search)).forEach(t=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${t.name}</td><td>${t.subject||''}</td><td>${t.classes}</td><td>৳${t.fee}</td><td>৳${t.paid}</td><td>৳${t.due}</td><td>${t.phone||''}</td>
+      <td>
+        <button class="action" onclick="payTeacherPrompt('${t.id}')">Pay</button>
+        <button style="margin-left:6px" onclick="showTeacherHistory('${t.id}')">History</button>
+        <button class="delete" style="margin-left:6px" onclick="deleteTeacher('${t.id}')">Delete</button>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+}
+function deleteTeacher(id){ if(!confirm('Delete teacher?')) return; state.teachers = state.teachers.filter(t=>t.id!==id); saveState(); }
+function showTeacherHistory(id){
+  const t = state.teachers.find(x=>x.id===id);
+  if(!t) return alert('Not found');
+  const hist = (t.paymentHistory||[]).map(h=> `${h.date} — ${h.type} — ${h.amount}৳`).join('\n') || 'No payments';
+  alert(`Payment history for ${t.name}:\n\n${hist}`);
+}
+function payTeacherPrompt(id){
+  const t = state.teachers.find(x=>x.id===id);
+  if(!t) return;
+  const amountStr = prompt(`Enter amount to pay to ${t.name} (Due: ৳${t.due})`);
+  if(!amountStr) return;
+  const amt = Number(amountStr);
+  if(!amt || amt<=0) return alert('Invalid amount');
+  const date = new Date().toISOString().slice(0,10);
+  t.paid += amt;
+  // reduce due accordingly
+  t.due = Math.max(0, t.due - amt);
+  t.paymentHistory = t.paymentHistory || [];
+  t.paymentHistory.push({date,type:'Salary Payment',amount:amt});
+  saveState();
+  alert('Teacher payment recorded');
+}
+
+/* ========= Attendance ========= */
+
+/* Student attendance: submit once per date (no edit) */
+function renderAttendanceStudentForm(){
+  const container = document.getElementById('attStudentList'); container.innerHTML='';
+  const date = document.getElementById('attDate').value || new Date().toISOString().slice(0,10);
+  const saved = state.attendance_students[date] || {};
+  // render
+  state.students.forEach(s=>{
+    const row = document.createElement('div'); row.className='flex';
+    const lbl = document.createElement('div'); lbl.style.flex='1'; lbl.textContent = `${s.name} (class ${s.class}) — ${s.phone || ''} / ${s.guardian || ''}`;
+    const chk = document.createElement('input'); chk.type='checkbox'; chk.id = 'stuatt_'+s.id;
+    chk.checked = !!saved[s.id];
+    chk.disabled = !!state.attendance_students[date]; // disable if already saved
+    row.appendChild(lbl); row.appendChild(chk); container.appendChild(row);
+  });
+  document.getElementById('saveStuAtt').disabled = !!state.attendance_students[date];
+}
+
+function saveStudentAttendance(){
+  const date = document.getElementById('attDate').value || new Date().toISOString().slice(0,10);
+  if(state.attendance_students[date]) return alert('Student attendance already saved for this date');
+  state.attendance_students[date] = {};
+  state.students.forEach(s=>{
+    const chk = document.getElementById('stuatt_'+s.id);
+    if(chk && chk.checked) state.attendance_students[date][s.id] = true;
+  });
+  saveState();
+  alert('Student attendance saved (locked for this date).');
+}
+
+/* Teacher attendance: editable / toggle */
+function renderAttendanceTeacherForm(){
+  const container = document.getElementById('attTeacherList'); container.innerHTML='';
+  const date = document.getElementById('tAttDate').value || new Date().toISOString().slice(0,10);
+  const saved = state.attendance_teachers[date] || {};
+  state.teachers.forEach(t=>{
+    const row = document.createElement('div'); row.className='flex';
+    const lbl = document.createElement('div'); lbl.style.flex='1'; lbl.textContent = `${t.name} (${t.subject || ''}) — ${t.phone || ''}`;
+    const chk = document.createElement('input'); chk.type='checkbox'; chk.id = 'tatt_'+t.id;
+    chk.checked = !!saved[t.id];
+    row.appendChild(lbl); row.appendChild(chk); container.appendChild(row);
+  });
+  // allow saving (saves current state and updates classes/due delta)
+}
+
+function saveTeacherAttendance(){
+  const date = document.getElementById('tAttDate').value || new Date().toISOString().slice(0,10);
+  const prev = state.attendance_teachers[date] ? {...state.attendance_teachers[date]} : {};
+  const newMap = {};
+  // build new map from checkboxes
+  state.teachers.forEach(t=>{
+    const chk = document.getElementById('tatt_'+t.id);
+    if(chk && chk.checked) newMap[t.id] = true;
+  });
+  // compute differences: present toggles
+  // for each teacher:
+  state.teachers.forEach(t=>{
+    const was = !!prev[t.id];
+    const now = !!newMap[t.id];
+    if(!was && now){
+      // newly marked present -> increment classes and due
+      t.classes = (t.classes || 0) + 1;
+      t.due = (t.classes * t.fee) - (t.paid || 0);
+    } else if(was && !now){
+      // was present but now removed -> decrement classes and due
+      t.classes = Math.max(0, (t.classes || 0) - 1);
+      t.due = Math.max(0, (t.classes * t.fee) - (t.paid || 0));
+    }
+  });
+  // store new map
+  state.attendance_teachers[date] = newMap;
+  saveState();
+  alert('Teacher attendance saved/updated. Classes & dues adjusted.');
+}
+
+/* Reset teacher attendance for a date (careful) */
+function resetTeacherAttendanceForDate(){
+  const date = document.getElementById('tAttDate').value || new Date().toISOString().slice(0,10);
+  if(!state.attendance_teachers[date]) return alert('No teacher attendance for this date to reset.');
+  if(!confirm('This will remove attendance records for that date and adjust classes/due accordingly. Continue?')) return;
+  // for each teacher that was present on that date, decrement class/due
+  const presentMap = state.attendance_teachers[date] || {};
+  state.teachers.forEach(t=>{
+    if(presentMap[t.id]){
+      t.classes = Math.max(0, (t.classes||0) - 1);
+      t.due = Math.max(0, (t.classes * t.fee) - (t.paid || 0));
+    }
+  });
+  delete state.attendance_teachers[date];
+  saveState();
+  renderAttendanceTeacherForm();
+  alert('Attendance reset for date and adjustments applied.');
+}
+
+/* ========= Monthly accrual for students =========
+   - On load, check lastMonthlyAccrual (YYYY-MM). If absent, set to current month and do nothing.
+   - If older, for each missing month add student's monthly fee to due and log accrual in paymentHistory as type 'Monthly Accrual'.
+*/
+function runMonthlyAccrualIfNeeded(){
+  const now = new Date();
+  const y = now.getFullYear(), m = String(now.getMonth()+1).padStart(2,'0');
+  const currentYM = `${y}-${m}`;
+  if(!state.lastMonthlyAccrual){
+    // initialize without applying accruals historically
+    state.lastMonthlyAccrual = currentYM;
+    saveState();
+    return;
+  }
+  // if lastMonthlyAccrual is same as current -> nothing
+  if(state.lastMonthlyAccrual === currentYM) return;
+  // iterate months from next month after lastMonthlyAccrual to currentYM inclusive
+  const parts = state.lastMonthlyAccrual.split('-');
+  let ly = Number(parts[0]), lm = Number(parts[1]);
+  // move to next month
+  lm += 1; if(lm>12){ lm=1; ly +=1; }
+  const monthsToApply = [];
+  while(true){
+    const ymp = `${ly}-${String(lm).padStart(2,'0')}`;
+    monthsToApply.push(ymp);
+    if(ymp === currentYM) break;
+    lm += 1; if(lm>12){ lm=1; ly +=1; }
+  }
+  // apply accrual for each month for each student
+  monthsToApply.forEach(ym=>{
+    state.students.forEach(s=>{
+      if(s.monthly && s.monthly>0){
+        s.due = (s.due || 0) + s.monthly;
+        s.paymentHistory = s.paymentHistory || [];
+        s.paymentHistory.push({date:ym+'-01', type:'Monthly Accrual', amount: s.monthly});
+      }
+    });
+  });
+  state.lastMonthlyAccrual = currentYM;
+  saveState();
+  alert(`Monthly accrual applied for ${monthsToApply.length} month(s): ${monthsToApply.join(', ')}`);
+}
+/* UI manual trigger */
+function triggerMonthlyAccrual(){ runMonthlyAccrualIfNeeded(); }
+
+/* ========= Finance ========= */
+function addFinance(){
+  const date = document.getElementById('finDate').value || new Date().toISOString().slice(0,10);
+  const type = document.getElementById('finType').value;
+  const desc = (document.getElementById('finDesc').value || '').trim();
+  const amount = Number(document.getElementById('finAmount').value || 0);
+  if(!desc || !amount) return alert('Enter description and positive amount');
+  state.finances.push({id:uid('F_'),date,type,desc,amount});
+  document.getElementById('finDesc').value=''; document.getElementById('finAmount').value=0;
+  saveState();
+}
+function renderFinance(){
+  const tbody = document.querySelector('#finTable tbody'); tbody.innerHTML='';
+  state.finances.forEach(f=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${f.date}</td><td>${f.type}</td><td>${f.desc}</td><td>৳${f.amount}</td><td><button class="delete" onclick="deleteFinance('${f.id}')">Delete</button></td>`;
+    tbody.appendChild(tr);
+  });
+}
+function deleteFinance(id){
+  if(!confirm('Delete finance entry?')) return;
+  state.finances = state.finances.filter(f=>f.id!==id); saveState();
+}
+
+/* ========= Reports ========= */
+function renderReports(){
+  // monthly report table cleared on generate
+  // students and teachers summary -> used by monthly download
+  // nothing else to render spontaneously
+}
+function downloadDailyReport(){
+  const date = document.getElementById('dailyReportDate').value || new Date().toISOString().slice(0,10);
+  let csv = 'Type,ID/Name,Class/Subject,Attendance,Due,Phone,Guardian\n';
+  state.students.forEach(s=>{
+    const att = state.attendance_students[date] && state.attendance_students[date][s.id] ? 'Present' : 'Absent';
+    csv += `Student,${s.id},${s.class},${att},${s.due||0},${s.phone||''},${s.guardian||''}\n`;
+  });
+  state.teachers.forEach(t=>{
+    const att = state.attendance_teachers[date] && state.attendance_teachers[date][t.id] ? 'Present' : 'Absent';
+    csv += `Teacher,${t.name},${t.subject||''},${att},${t.due||0},${t.phone||''},\n`;
+  });
+  // finances for that date
+  state.finances.filter(f=>f.date === date).forEach(f=>{
+    csv += `Finance,${f.desc},${f.type},${f.amount},,,\n`;
+  });
+  const blob = new Blob([csv], {type:'text/csv'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `Daily_Report_${date}.csv`; a.click(); URL.revokeObjectURL(a.href);
+}
+
+function downloadMonthlyReport(){
+  const m = document.getElementById('monthlyReportMonth').value;
+  if(!m) return alert('Select month');
+  const [yy,mm] = m.split('-');
+  const tbody = document.querySelector('#monthlyReportTable tbody'); tbody.innerHTML='';
+  let csv = 'Type,ID/Name,Class/Subject,Paid,Due\n';
+  state.students.forEach(s=>{
+    // compute paid during month from paymentHistory
+    const paidThis = (s.paymentHistory || []).filter(p=> p.date && p.date.startsWith(`${yy}-${mm}`)).reduce((a,b)=>a+(b.amount||0),0);
+    csv += `Student,${s.name},${s.class},${paidThis},${s.due}\n`;
+    const tr = document.createElement('tr'); tr.innerHTML = `<td>Student</td><td>${s.name}</td><td>${s.class}</td><td>৳${paidThis}</td><td>৳${s.due}</td>`; tbody.appendChild(tr);
+  });
+  state.teachers.forEach(t=>{
+    const paidThis = (t.paymentHistory || []).filter(p=> p.date && p.date.startsWith(`${yy}-${mm}`)).reduce((a,b)=>a+(b.amount||0),0);
+    csv += `Teacher,${t.name},${t.subject||''},${paidThis},${t.due}\n`;
+    const tr = document.createElement('tr'); tr.innerHTML = `<td>Teacher</td><td>${t.name}</td><td>${t.subject||''}</td><td>৳${paidThis}</td><td>৳${t.due}</td>`; tbody.appendChild(tr);
+  });
+  const blob = new Blob([csv], {type:'text/csv'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `Monthly_Report_${m}.csv`; a.click(); URL.revokeObjectURL(a.href);
+}
+
+/* ========= Init & Render all ========= */
+function renderAll(){
+  renderDashboard();
+  renderStudents();
+  renderTeachers();
+  renderAttendanceStudentForm();
+  renderAttendanceTeacherForm();
+  renderFinance();
+  renderReports();
+}
+loadState();
+// Run monthly accrual check on load
+try{ runMonthlyAccrualIfNeeded(); } catch(e){ console.error(e); }
+// initial render
+renderAll();
+
+// Expose some functions to console for debugging if needed
+window.state = state;
+window.saveState = saveState;
+</script>
+</body>
+</html>
